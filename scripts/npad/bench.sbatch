@@ -13,13 +13,13 @@
 #SBATCH --output=/home/rvfdsouza/myOwnLLM/logs/%x-%j.out
 
 set -uo pipefail
-cd /home/rvfdsouza/myOwnLLM || exit 1
+cd /home/rvfdsouza/myownllm || exit 1
 export DATA=/scratch/rvfdsouza/myownllm
 export PYTHONUNBUFFERED=1
 source .venv/bin/activate
 
 PRESET=${1:-small}
-BS=${BS:-16}                 # micro-batch; suba se sobrar memória
+BS=${BS:-16} # micro-batch; suba se sobrar memória
 STEPS=${STEPS:-30}
 GPU=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
 OUT=$DATA/bench/$PRESET-$(echo "$GPU" | tr ' ' '_')
@@ -27,19 +27,19 @@ mkdir -p "$OUT"
 if [[ "$GPU" == *V100* ]]; then HALF=fp16; else HALF=bf16; fi
 
 COMMON=(--preset "$PRESET" --data-dir "$DATA/shards" --out-dir "$OUT" --batch-size "$BS"
-        --tokens-per-step $((BS * 1024)) --benchmark "$STEPS")
+  --tokens-per-step $((BS * 1024)) --benchmark "$STEPS")
 
-run() {  # run <tag> <flags...>
-    echo "=== $1"
-    python scripts/train.py "${COMMON[@]}" --tag "$1" "${@:2}" || echo "[falhou] $1"
+run() { # run <tag> <flags...>
+  echo "=== $1"
+  python scripts/train.py "${COMMON[@]}" --tag "$1" "${@:2}" || echo "[falhou] $1"
 }
 
-run "0 baseline fp32"      --dtype fp32 --no-tf32 --attn manual --no-fused-adam --no-compile
-run "1 +tf32"              --dtype fp32 --tf32    --attn manual --no-fused-adam --no-compile
-run "2 +$HALF autocast"    --dtype $HALF --tf32   --attn manual --no-fused-adam --no-compile
-run "3 +sdpa (flash)"      --dtype $HALF --tf32   --attn sdpa   --no-fused-adam --no-compile
-run "4 +fused adamw"       --dtype $HALF --tf32   --attn sdpa   --fused-adam    --no-compile
-run "5 +torch.compile"     --dtype $HALF --tf32   --attn sdpa   --fused-adam    --compile
+run "0 baseline fp32" --dtype fp32 --no-tf32 --attn manual --no-fused-adam --no-compile
+run "1 +tf32" --dtype fp32 --tf32 --attn manual --no-fused-adam --no-compile
+run "2 +$HALF autocast" --dtype $HALF --tf32 --attn manual --no-fused-adam --no-compile
+run "3 +sdpa (flash)" --dtype $HALF --tf32 --attn sdpa --no-fused-adam --no-compile
+run "4 +fused adamw" --dtype $HALF --tf32 --attn sdpa --fused-adam --no-compile
+run "5 +torch.compile" --dtype $HALF --tf32 --attn sdpa --fused-adam --compile
 
 echo
 python - "$OUT/benchmark.jsonl" <<'EOF'

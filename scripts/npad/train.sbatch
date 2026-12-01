@@ -17,7 +17,7 @@
 #SBATCH --output=/home/rvfdsouza/myOwnLLM/logs/%x-%j.out
 
 set -euo pipefail
-cd /home/rvfdsouza/myOwnLLM || exit 1
+cd /home/rvfdsouza/myownllm || exit 1
 export DATA=/scratch/rvfdsouza/myownllm
 export PYTHONUNBUFFERED=1
 # usa o ambiente já instalado no nó de login (os nós de GPU podem não ter internet)
@@ -28,7 +28,7 @@ nvidia-smi --query-gpu=name,memory.total --format=csv
 
 NGPU=${SLURM_GPUS_ON_NODE:-1}
 if [ "$NGPU" -gt 1 ]; then
-    torchrun --standalone --nproc_per_node="$NGPU" scripts/train.py "$@"
+  torchrun --standalone --nproc_per_node="$NGPU" scripts/train.py "$@"
 else
-    python scripts/train.py "$@"
+  python scripts/train.py "$@"
 fi
