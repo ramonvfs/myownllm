@@ -18,7 +18,7 @@
 
 set -euo pipefail
 cd /home/rvfdsouza/myownllm || exit 1
-export DATA=/scratch/rvfdsouza/myownllm
+export DATA=/scratch/global/rvfdsouza/myownllm
 export PYTHONUNBUFFERED=1
 # usa o ambiente já instalado no nó de login (os nós de GPU podem não ter internet)
 source .venv/bin/activate

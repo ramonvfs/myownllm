@@ -14,7 +14,7 @@
 
 set -uo pipefail
 cd /home/rvfdsouza/myownllm || exit 1
-export DATA=/scratch/rvfdsouza/myownllm
+export DATA=/scratch/global/rvfdsouza/myownllm
 export PYTHONUNBUFFERED=1
 source .venv/bin/activate
 
