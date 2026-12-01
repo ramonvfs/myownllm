@@ -43,7 +43,10 @@ def test_initial_loss_is_close_to_uniform():
     cfg = build_config("small", vocab_size=16384, block_size=64)
     model = GPT(cfg)
     idx = torch.randint(0, cfg.vocab_size, (4, 64))
-    _, loss = model(idx, idx)
+    targets = torch.randint(
+        0, cfg.vocab_size, (4, 64)
+    )  # alvos independentes da entrada
+    _, loss = model(idx, targets)
     # sem treino, a distribuição deve ser ~uniforme: loss ~ ln(V) = 9.70
     assert abs(loss.item() - math.log(cfg.vocab_size)) < 0.5, loss.item()
 
@@ -59,7 +62,9 @@ def test_causality(impl):
     idx2 = idx.clone()
     idx2[0, t] = (idx[0, t] + 1) % 100
     with torch.no_grad():
-        a, _ = model(idx, idx)      # passa targets para obter os logits de todas as posições
+        a, _ = model(
+            idx, idx
+        )  # passa targets para obter os logits de todas as posições
         b, _ = model(idx2, idx2)
     assert torch.allclose(a[0, :t], b[0, :t], atol=1e-5)
     assert not torch.allclose(a[0, t:], b[0, t:], atol=1e-5)
@@ -96,7 +101,9 @@ def test_overfit_single_batch():
 
 def test_generate_shapes():
     model = GPT(build_config("tiny", vocab_size=50)).eval()
-    out = model.generate(torch.zeros((1, 3), dtype=torch.long), max_new_tokens=5, top_k=10)
+    out = model.generate(
+        torch.zeros((1, 3), dtype=torch.long), max_new_tokens=5, top_k=10
+    )
     assert out.shape == (1, 8)
     assert out.max() < 50
 
@@ -105,7 +112,10 @@ def test_flops_per_token_formula():
     cfg = build_config("small", vocab_size=16384)
     model = GPT(cfg)
     n = model.num_params(include_wpe=False)
-    assert model.flops_per_token() == 6 * n + 12 * cfg.n_layer * cfg.n_embd * cfg.block_size
+    assert (
+        model.flops_per_token()
+        == 6 * n + 12 * cfg.n_layer * cfg.n_embd * cfg.block_size
+    )
 
 
 def test_ce_matches_manual():

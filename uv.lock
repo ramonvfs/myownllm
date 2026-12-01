@@ -403,6 +403,7 @@ name = "myownllm"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "numpy" },
     { name = "regex" },
     { name = "torch" },
 ]
@@ -421,6 +422,7 @@ eval-tokenizer = [
 
 [package.metadata]
 requires-dist = [
+    { name = "numpy" },
     { name = "regex" },
     { name = "torch", index = "https://download.pytorch.org/whl/cu126" },
 ]
