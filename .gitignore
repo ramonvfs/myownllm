@@ -1,2 +1,5 @@
 /data
 *__pycache__
+
+# pesos e checkpoints (grandes demais para o GitHub)
+*.pt
