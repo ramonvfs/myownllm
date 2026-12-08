@@ -14,6 +14,9 @@ dependencies = [
 data = ["datasets"]
 eval-tokenizer = ["tiktoken", "transformers"]
 dev = ["pytest"]
+plot = [
+    "matplotlib>=3.11.2",
+]
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu126"}]

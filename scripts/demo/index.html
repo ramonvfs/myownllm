@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>myownllm · demo</title>
+<style>
+  :root {
+    --bg: #f7f6f3; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e4e2dc;
+    --accent: #2f5bd3; --accent-soft: #e8eefc; --gen: #1f6b4a; --gen-bg: #e9f5ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #9a9892; --line: #33322f;
+      --accent: #7c9cf5; --accent-soft: #252c40; --gen: #7fd1a6; --gen-bg: #1c2c24;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 20px 28px 12px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  nav { padding: 0 28px; display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+  nav button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px;
+               font: inherit; color: var(--muted); cursor: pointer; }
+  nav button.on { color: var(--ink); border-bottom-color: var(--accent); }
+  main { display: grid; grid-template-columns: 1fr 280px; gap: 20px; padding: 20px 28px; max-width: 1200px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  textarea { width: 100%; min-height: 110px; resize: vertical; padding: 10px 12px; border-radius: 8px;
+             border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  button.btn { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line);
+               background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--accent-soft);
+          color: var(--accent); border: 0; cursor: pointer; font-family: inherit; }
+  .output { margin-top: 16px; white-space: pre-wrap; word-wrap: break-word; min-height: 160px;
+            padding: 14px; border-radius: 8px; border: 1px dashed var(--line); font-size: 16px; line-height: 1.6; }
+  .output .p { color: var(--muted); }
+  .output .g { color: var(--gen); background: var(--gen-bg); border-radius: 3px; }
+  .output .cursor { display: inline-block; width: 8px; height: 1.1em; vertical-align: text-bottom;
+                    background: var(--gen); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .stats { color: var(--muted); font-size: 13px; margin-top: 8px; min-height: 20px; }
+  .ctrl { margin-bottom: 16px; }
+  .ctrl .top { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .ctrl .top b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ctrl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ctrl input[type=number] { width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line);
+                             background: var(--bg); color: var(--ink); font: inherit; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  h3 { margin: 0 0 12px; font-size: 14px; }
+  .toks { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
+  .tok { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 5px; border-radius: 4px;
+         white-space: pre; }
+  .bars { margin-top: 10px; }
+  .bar { display: grid; grid-template-columns: 130px 1fr 60px; gap: 10px; align-items: center;
+         padding: 3px 0; cursor: pointer; border-radius: 4px; }
+  .bar:hover { background: var(--accent-soft); }
+  .bar .t { font: 13px ui-monospace, Menlo, monospace; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .bar .track { height: 14px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .bar .fill { height: 100%; background: var(--accent); border-radius: 3px; }
+  .bar .v { text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hidden { display: none; }
+  .err { color: #c0392b; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <h1>myownllm</h1>
+  <span class="meta" id="meta">carregando…</span>
+</header>
+<nav>
+  <button data-tab="gen" class="on">Gerar texto</button>
+  <button data-tab="next">Próximo token</button>
+</nav>
+
+<main>
+  <section>
+    <!-- aba: geração -->
+    <div class="panel" id="tab-gen">
+      <label for="prompt">Comece um texto e o modelo continua</label>
+      <textarea id="prompt">O Brasil é</textarea>
+      <div class="chips" id="examples"></div>
+      <div class="row">
+        <button class="btn primary" id="go">Gerar ▸</button>
+        <button class="btn" id="stop" disabled>Parar</button>
+        <button class="btn" id="cont" disabled title="Usa o texto gerado como novo prompt">Continuar daqui</button>
+        <span class="hint">Ctrl+Enter para gerar</span>
+      </div>
+      <div class="output" id="out"><span class="p">O texto aparece aqui.</span></div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <!-- aba: próximo token -->
+    <div class="panel hidden" id="tab-next">
+      <label for="nprompt">Veja o que o modelo acha que vem depois</label>
+      <textarea id="nprompt" style="min-height:70px">A capital do Brasil é</textarea>
+      <div class="row">
+        <button class="btn primary" id="ngo">Calcular</button>
+        <span class="hint">Clique num token para anexá-lo ao texto</span>
+      </div>
+      <div id="nres"></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="panel">
+      <h3>Amostragem</h3>
+      <div class="ctrl">
+        <div class="top"><span>Temperatura</span><b id="v-temp"></b></div>
+        <input type="range" id="temp" min="0" max="2" step="0.05" value="0.8">
+        <div class="hint">0 = sempre o token mais provável</div>
+      </div>
+      <div class="ctrl">
+        <div class="top"><span>Top-k</span><b id="v-topk"></b></div>
+        <input type="range" id="topk" min="0" max="200" step="1" value="50">
+        <div class="hint">0 = desligado</div>
+      </div>
+      <div class="ctrl">
+        <div class="top"><span>Top-p</span><b id="v-topp"></b></div>
+        <input type="range" id="topp" min="0.05" max="1" step="0.05" value="0.95">
+      </div>
+      <div class="ctrl">
+        <div class="top"><span>Máx. tokens novos</span><b id="v-max"></b></div>
+        <input type="range" id="max" min="10" max="1000" step="10" value="200">
+      </div>
+      <div class="ctrl">
+        <label for="seed">Semente (vazio = aleatória)</label>
+        <input type="number" id="seed" placeholder="ex.: 42">
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h3>Modelo</h3>
+      <dl id="info"></dl>
+    </div>
+  </aside>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : String(n);
+const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+// ---- abas
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  $("tab-gen").classList.toggle("hidden", b.dataset.tab !== "gen");
+  $("tab-next").classList.toggle("hidden", b.dataset.tab !== "next");
+});
+
+// ---- controles
+const sliders = [["temp", v => (+v).toFixed(2)], ["topk", v => v == 0 ? "off" : v],
+                 ["topp", v => (+v).toFixed(2)], ["max", v => v]];
+sliders.forEach(([id, f]) => {
+  const upd = () => $("v-" + id).textContent = f($(id).value);
+  $(id).oninput = upd; upd();
+});
+
+const examples = ["O Brasil é", "Era uma vez", "A inteligência artificial", "Receita de bolo de cenoura:",
+                  "O futebol brasileiro", "Em 1822,", "A fotossíntese é o processo"];
+examples.forEach(t => {
+  const c = document.createElement("button");
+  c.className = "chip"; c.textContent = t;
+  c.onclick = () => { $("prompt").value = t; generate(); };
+  $("examples").appendChild(c);
+});
+
+// ---- info do modelo
+fetch("/info").then(r => r.json()).then(i => {
+  $("meta").textContent = `GPT ${fmt(i.params)} parâmetros · passo ${i.step} · ${fmt(i.tokens_seen)} tokens de treino · ${i.device}/${i.dtype}`;
+  const c = i.config;
+  const rows = [["Parâmetros", fmt(i.params)], ["Camadas", c.n_layer], ["Cabeças", c.n_head],
+                ["d_model", c.n_embd], ["Contexto", c.block_size], ["Vocabulário", c.vocab_size],
+                ["Passo", i.step], ["Tokens vistos", fmt(i.tokens_seen)], ["Dispositivo", `${i.device} (${i.dtype})`]];
+  $("info").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+}).catch(() => $("meta").textContent = "servidor indisponível");
+
+// ---- geração com streaming
+let ctrl = null, lastFull = "";
+
+async function generate() {
+  if (ctrl) return;
+  const prompt = $("prompt").value;
+  const out = $("out");
+  out.innerHTML = `<span class="p">${esc(prompt)}</span><span class="g"></span><span class="cursor"></span>`;
+  const g = out.querySelector(".g");
+  $("stats").textContent = "pensando…";
+  $("go").disabled = true; $("cont").disabled = true; $("stop").disabled = false;
+  ctrl = new AbortController();
+  const seed = $("seed").value;
+  let gen = "";
+  try {
+    const r = await fetch("/generate", {
+      method: "POST", signal: ctrl.signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt, temperature: +$("temp").value, top_k: +$("topk").value, top_p: +$("topp").value,
+        max_new_tokens: +$("max").value, seed: seed === "" ? null : +seed,
+      }),
+    });
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", n = 0, t0 = performance.now();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let k;
+      while ((k = buf.indexOf("\n\n")) >= 0) {
+        const line = buf.slice(0, k); buf = buf.slice(k + 2);
+        if (!line.startsWith("data: ")) continue;
+        const ev = JSON.parse(line.slice(6));
+        if (ev.text !== undefined) {
+          gen += ev.text; g.textContent = gen; n++;
+          const dt = (performance.now() - t0) / 1000;
+          $("stats").textContent = `${n} tokens · ${(n / dt).toFixed(1)} tok/s`;
+        }
+        if (ev.done) {
+          const why = ev.done === "eot" ? "fim de texto" : "limite de tokens";
+          $("stats").textContent = `${ev.tokens} tokens em ${ev.seconds}s · ${ev.tok_per_s} tok/s · parou por ${why}`;
+        }
+      }
+    }
+  } catch (e) {
+    if (e.name === "AbortError") $("stats").textContent += " · interrompido";
+    else $("stats").innerHTML = `<span class="err">erro: ${esc(String(e))}</span>`;
+  } finally {
+    out.querySelector(".cursor")?.remove();
+    lastFull = prompt + gen;
+    ctrl = null;
+    $("go").disabled = false; $("stop").disabled = true; $("cont").disabled = !gen;
+  }
+}
+
+$("go").onclick = generate;
+$("stop").onclick = () => ctrl?.abort();
+$("cont").onclick = () => { $("prompt").value = lastFull; generate(); };
+$("prompt").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) generate(); };
+
+// ---- próximo token
+async function nextTok() {
+  const prompt = $("nprompt").value;
+  $("nres").innerHTML = `<div class="stats">calculando…</div>`;
+  const r = await fetch("/next", { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify({ prompt }) }).then(r => r.json());
+  const hues = [210, 150, 30, 280, 0, 90];
+  const toks = r.prompt_tokens.map((t, i) =>
+    `<span class="tok" title="id ${t.id}" style="background:hsla(${hues[i % hues.length]},70%,55%,.18)">${esc(t.token)}</span>`).join("");
+  const max = r.next[0].p;
+  const bars = r.next.map(t => `
+    <div class="bar" data-t="${encodeURIComponent(t.token)}" title="id ${t.id}">
+      <span class="t">${esc(JSON.stringify(t.token).slice(1, -1))}</span>
+      <span class="track"><span class="fill" style="display:block;width:${(t.p / max * 100).toFixed(1)}%"></span></span>
+      <span class="v">${(t.p * 100).toFixed(1)}%</span>
+    </div>`).join("");
+  $("nres").innerHTML = `
+    <div class="stats" style="margin-top:16px">Como o modelo vê o texto (${r.prompt_tokens.length} tokens):</div>
+    <div class="toks">${toks}</div>
+    <div class="stats" style="margin-top:16px">20 próximos tokens mais prováveis:</div>
+    <div class="bars">${bars}</div>`;
+  $("nres").querySelectorAll(".bar").forEach(b => b.onclick = () => {
+    $("nprompt").value += decodeURIComponent(b.dataset.t); nextTok();
+  });
+}
+$("ngo").onclick = nextTok;
+$("nprompt").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); nextTok(); } };
+</script>
+</body>
+</html>
